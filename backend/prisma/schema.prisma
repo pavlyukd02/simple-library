@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Book {
+  id              Int            @id @default(autoincrement())
+  title           String
+  isbn            String         @unique
+  publishDate     DateTime
+  copiesTotal     Int
+  copiesAvailable Int
+  publisherId     Int
+  publisher       Publisher      @relation(fields: [publisherId], references: [id])
+  authors         BookAuthor[]
+  genres          BookGenre[]
+  borrowRecords   BorrowRecord[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Author {
+  id        Int          @id @default(autoincrement())
+  fullName  String       @unique
+  birthDate DateTime
+  books     BookAuthor[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Genre {
+  id    Int         @id @default(autoincrement())
+  name  String      @unique
+  books BookGenre[]
+}
+
+model Publisher {
+  id              Int    @id @default(autoincrement())
+  name            String @unique
+  establishedYear Int
+  books           Book[]
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  password      String
+  role          UserRole       @default(USER)
+  borrowRecords BorrowRecord[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model BorrowRecord {
+  id         Int       @id @default(autoincrement())
+  bookId     Int
+  borrowerId Int
+  borrowedAt DateTime  @default(now())
+  returnedAt DateTime?
+  book       Book      @relation(fields: [bookId], references: [id])
+  borrower   User      @relation(fields: [borrowerId], references: [id])
+}
+
+model BookAuthor {
+  bookId   Int
+  authorId Int
+  book     Book   @relation(fields: [bookId], references: [id])
+  author   Author @relation(fields: [authorId], references: [id])
+
+  @@id([bookId, authorId])
+}
+
+model BookGenre {
+  bookId  Int
+  genreId Int
+  book    Book  @relation(fields: [bookId], references: [id])
+  genre   Genre @relation(fields: [genreId], references: [id])
+
+  @@id([bookId, genreId])
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
